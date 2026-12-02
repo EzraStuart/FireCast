@@ -1,6 +1,7 @@
 classdef InitialCondition < handle
     properties
         shape enumFrontShape = enumFrontShape.Spark
+        fireType enumFireType = enumFireType.levelSet
 
         r0       double = 0.1       % spark radius
         centre   double = [0 0]
@@ -20,6 +21,16 @@ classdef InitialCondition < handle
             this.environment = environment;
         end
 
+        function [xFront, yFront, s] = getFront(this)
+            s = false;
+            switch this.fireType
+                case enumFireType.marker
+                    [xFront, yFront] = this.getMarkerFront();
+                case enumFireType.levelSet
+                    [~, xFront, yFront] = this.getFireSurface();
+            end
+        end
+
         function [xFront, yFront] = getMarkerFront(this)
             switch this.shape
                 case enumFrontShape.Spark
@@ -33,7 +44,7 @@ classdef InitialCondition < handle
             end
         end
 
-        function [fireSurface, fireFront] = getFireSurface(this)
+        function [fireSurface, xFront, yFront] = getFireSurface(this)
             switch this.shape
                 case enumFrontShape.Spark
                     mesh = this.environment.mesh;
@@ -45,9 +56,26 @@ classdef InitialCondition < handle
                         'level set not implemented for %s.', string(this.shape));
             end
 
-            if nargout == 2
-                fireFront = fireSurface == 0;
+            if nargout > 1
+                contourMat = contourc(this.environment.x, this.environment.y, fireSurface,[0 0]);
+
+            if isempty(contourMat)
+                error('No more fire!!')
             end
+                xFront = contourMat(1,2:end)';
+                yFront = contourMat(2,2:end)';
+            end
+        end
+    end
+    methods (Static)
+
+        function ic = plotFromGUI(gui)
+            ic = InitialCondition.fromGUI(gui);
+            gui.out(sprintf('Initial condition: %s, r0 = %g, dx = %g', ...
+                string(ic.shape), ic.r0, ic.environment.dx));
+
+            front = ic.getFront();
+            PlotFire.show(ic, gui.ax_)
         end
     end
 end

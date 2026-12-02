@@ -101,6 +101,20 @@ classdef Fire < handle
         end
     end
     methods (Static)
+        function fire = initiate(type, ic)
+            if ~isa(type, 'enumFireType')
+                type = enumFireType.(type);
+            end
+            switch type
+                case enumFireType.levelSet
+                    fire = LevelSetFire(ic.environment, ic);
+                case enumFireType.marker
+                    fire = MarkerFire(ic.environemnt, ic);
+                otherwise
+                    error('Unknown Fire type')
+            end
+        end
+
         function fire = simulate(numSteps, fire)
             if nargin < 1
                 numSteps = 200; 

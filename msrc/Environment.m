@@ -73,6 +73,12 @@ classdef Environment < handle
         end
     end
     methods (Static)
+        function env = fromStruct(s)
+            % dy ignored for now
+            env = Environment(dx = s.dx, dt = s.dt, ...
+                X = s.X, Y = s.Y);
+        end
+
         function dom = getDomain(x, dx)
             nX = (diff(x) / dx) + 1;
             dom = linspace(x(1), x(2), nX);
