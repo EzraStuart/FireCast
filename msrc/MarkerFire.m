@@ -4,11 +4,8 @@ classdef MarkerFire < Fire
     end
 
     methods
-        function this = MarkerFire(environment, initialCondition)
-            % Fire() uses the defaults; pass either object to override.
-            if nargin < 1, environment = []; end
-            if nargin < 2, initialCondition = []; end
-            this = this@Fire(environment, initialCondition);
+        function this = MarkerFire(initialCondition)
+            this = this@Fire(initialCondition);
         end
 
         function reset(this)
@@ -57,7 +54,9 @@ classdef MarkerFire < Fire
                 numSteps = 200;
             end
             if nargin < 2
-                fire = MarkerFire();
+                ic = InitialCondition(fireType = enumFireType.marker);
+                ic.setEnvironment(Environment());
+                fire = MarkerFire(ic);
             end
             fire = Fire.animate(numSteps, fire);
         end

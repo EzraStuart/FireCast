@@ -4,11 +4,8 @@ classdef LevelSetFire < Fire
     end
 
     methods
-        function this = LevelSetFire(environment, initialCondition)
-            % Fire() uses the defaults; pass either object to override.
-            if nargin < 1, environment = []; end
-            if nargin < 2, initialCondition = []; end
-            this = this@Fire(environment, initialCondition);
+        function this = LevelSetFire(initialCondition)
+            this = this@Fire(initialCondition);
         end
         
         function reset(this)
@@ -31,6 +28,9 @@ classdef LevelSetFire < Fire
             [deriv, d] = this.getSpatialDerivCD();
             
             windMov = this.xWind .* deriv(:,:,1) + this.yWind .* deriv(:,:,2);
+            % Enforce entropy condition
+            windMov = max(windMov, 0);
+
             fuelMov = this.fuelStrength .* d;
             surfaceMov = windMov + fuelMov; 
 
@@ -48,7 +48,7 @@ classdef LevelSetFire < Fire
             yWindMov = max(this.yWind, 0) .* deriv(:,:,2,1) + min(this.yWind, 0) .* deriv(:,:,2,2);
 
             % Enforce entropy condition
-            windMov = max(xWindMov + yWindMov, 0);
+            windMov = this.spreadModel.apply(xWindMov + yWindMov, deriv);
 
             surfaceMov = windMov + fuelMov; 
 
@@ -114,7 +114,9 @@ classdef LevelSetFire < Fire
                 numSteps = 20000; 
             end
             if nargin < 2
-                fire = LevelSetFire();
+                ic = InitialCondition(fireType = enumFireType.levelSet);
+                ic.setEnvironment(Environment());
+                fire = LevelSetFire(ic);
                 fire.setXYFronts();
             end
             fire = Fire.animate(numSteps, fire);

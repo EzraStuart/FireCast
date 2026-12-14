@@ -10,6 +10,7 @@ classdef (Abstract) Fire < handle
     properties
         type             enumFireType
         spatialScheme    enumSpatialScheme
+        spreadModel  enumSpreadModel
         environment      Environment
         initialCondition InitialCondition
     end
@@ -28,18 +29,19 @@ classdef (Abstract) Fire < handle
         changeFront(this)  % advance the front by one dt
     end
     methods
-        function this = Fire(environment, initialCondition)
-            % Fire() uses the defaults; pass either object to override.
-            if nargin < 1 || isempty(environment)
-                environment = Environment();
+        function this = Fire(initialCondition)
+            % the IC owns the environment; Fire just reads it
+            arguments
+                initialCondition InitialCondition {mustBeNonempty}
             end
-            if nargin < 2 || isempty(initialCondition)
-                initialCondition = InitialCondition();
+            if isempty(initialCondition.environment)
+                error('Fire:noEnvironment', ...
+                    'InitialCondition needs an Environment (InitialCondition.setEnvironment).');
             end
-            this.environment      = environment;
             this.initialCondition = initialCondition;
-            this.initialCondition.setEnvironment(environment);
-            this.spatialScheme    = this.initialCondition.spatialScheme;
+            this.environment = initialCondition.environment;
+            this.spatialScheme = this.initialCondition.spatialScheme;
+            % this.spreadModel = this.initialCondition.spreadModel;
             this.reset();
         end
 
@@ -77,9 +79,9 @@ classdef (Abstract) Fire < handle
             end
             switch type
                 case enumFireType.levelSet
-                    fire = LevelSetFire(ic.environment, ic);
+                    fire = LevelSetFire(ic);
                 case enumFireType.marker
-                    fire = MarkerFire(ic.environment, ic);
+                    fire = MarkerFire(ic);
                 otherwise
                     error('Unknown Fire type')
             end

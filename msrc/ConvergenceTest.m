@@ -26,7 +26,7 @@ classdef ConvergenceTest
 
                 disp(['New Fire' newline 'dx: ' num2str(iDx) newline 'dt: ' num2str(env.dt)])
 
-                iFire = LevelSetFire(env, ic);
+                iFire = LevelSetFire(ic);
 
                 for iTS = 1:(1 / env.dt)
                     iFire.moveFireSurfaceUW();
