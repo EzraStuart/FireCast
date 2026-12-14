@@ -50,31 +50,43 @@ classdef FireController
             T = gui.inputs.T.Value; nSteps = T / ic.environment.dt;
             xFronts = cell(nSteps, 1); yFronts = xFronts; times = nan(nSteps, 1);
             for iTS = 1:nSteps
-                fire.moveFireSurfaceUW
-                fire.setXYFronts
+                fire.changeFront
                 xFronts{iTS} = fire.xFront; yFronts{iTS} = fire.yFront;
                 times(iTS) = fire.time;
             end
 
             if times(end) < T
-                ic.environment.dt = T;
-                fire.moveFireSurfaceUW
-                fire.setXYFronts
-                xFronts = {xFronts fire.xFront}; 
-                yFronts = {yFronts fire.yFront};
+                dt = ic.environment.dt;
+                ic.environment.dt = T - fire.time;
+                fire.changeFront
+                xFronts =[xFronts; {fire.xFront}]; 
+                yFronts = [yFronts; {fire.yFront}];
                 times(end + 1) = T;
+                ic.environment.dt = dt;
             end
-            s.xFronts = xFronts; s.yFronts = yFronts; s.times = times;
+            s.xFronts = xFronts; s.yFronts = yFronts; s.times = times; s.initialCondition = ic;
             
             name = inputdlg('Enter name to save simualtion set', 'Sims Name');
-            save(['msrc/localData/' name{1}], 's', '-mat');
+            if isempty(name)
+                return
+            end
+            save(['msrc/localData/' name{1}], 's','-mat');
         end
 
         function plotFireSimulation(gui)
             name = gui.getSimName();
-            s = load(name);
+            s = load(name, '-mat');
+            s = s.s;
+            
+            ic = s.initialCondition;
+            gui.setInputsToIC(ic);
 
+            PlotFire.show(ic, gui.ax_);
 
+            for iT = 1:numel(s.times)
+                PlotFire.show({s.xFronts{iT} s.yFronts{iT} s.times(iT)}, gui.ax_)
+                pause(ic.environment.dt)
+            end
         end
 
         function ic = makeInitialCondition(inp)
@@ -83,7 +95,8 @@ classdef FireController
             end
 
             env = FireController.makeEnvironment(inp);
-            ic = InitialCondition(shape = inp.frontShape);
+            ic = InitialCondition(shape = inp.frontShape, ...
+                fireType = inp.fireType, spatialScheme = inp.spatialScheme);
             ic.setEnvironment(env);
         end
 
@@ -96,6 +109,18 @@ classdef FireController
 
         function doSimulation(fire)
 
+        end
+
+        function fireList = getSavedFires()
+            path = mfilename('fullpath');
+            localFires = getFires('local');
+            shareFires = getFires('share');
+
+            fireList = [localFires shareFires];
+            function fires = getFires(where)
+                fullDir = dir([path filesep '..' filesep where 'Data']);
+                fires = {fullDir(~[fullDir.isdir]).name};
+            end
         end
     end
 end

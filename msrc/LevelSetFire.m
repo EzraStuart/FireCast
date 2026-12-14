@@ -6,13 +6,9 @@ classdef LevelSetFire < Fire
     methods
         function this = LevelSetFire(environment, initialCondition)
             % Fire() uses the defaults; pass either object to override.
-            if nargin < 1 || isempty(environment)
-                environment = Environment();
-            end
-            if nargin < 2 || isempty(initialCondition)
-                initialCondition = InitialCondition();
-            end
-            this = this@Fire(environment, initialCondition)
+            if nargin < 1, environment = []; end
+            if nargin < 2, initialCondition = []; end
+            this = this@Fire(environment, initialCondition);
         end
         
         function reset(this)
@@ -22,7 +18,12 @@ classdef LevelSetFire < Fire
 
 
         function changeFront(this)
-            this.moveFireSurfaceUW();
+            switch this.spatialScheme
+                case enumSpatialScheme.upWind
+                    this.moveFireSurfaceUW();
+                case enumSpatialScheme.centralDifferences
+                    this.moveFireSurfaceCD
+            end
             this.setXYFronts();
         end
 
@@ -116,14 +117,7 @@ classdef LevelSetFire < Fire
                 fire = LevelSetFire();
                 fire.setXYFronts();
             end
-            Fire.showFront(fire, 'on');
-            pause(0.05)
-            for iT = 0:numSteps
-                fire.changeFront();
-
-                Fire.showFront(fire, 'on');
-                pause(0.01)
-            end
+            fire = Fire.animate(numSteps, fire);
         end
     end
 end

@@ -2,6 +2,7 @@ classdef InitialCondition < handle
     properties
         shape enumFrontShape = enumFrontShape.Spark
         fireType enumFireType = enumFireType.levelSet
+        spatialScheme enumSpatialScheme = enumSpatialScheme.upWind
 
         r0       double = 0.1       % spark radius
         centre   double = [0 0]

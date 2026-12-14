@@ -76,7 +76,8 @@ classdef Environment < handle
         function env = fromStruct(s)
             % dy ignored for now
             env = Environment(dx = s.dx, dt = s.dt, ...
-                X = s.X, Y = s.Y);
+                X = s.X, Y = s.Y, ...
+                xWind = s.xWind, yWind = s.yWind);
         end
 
         function dom = getDomain(x, dx)

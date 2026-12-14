@@ -1,8 +1,8 @@
 classdef PlotFire < handle
     methods (Static)
         function show(inp, ax)
-            d = [inp.environment.X inp.environment.Y];
             if isa(inp, 'InitialCondition')
+                d = [inp.environment.X inp.environment.Y];
                 xlim(ax, d(1:2));
                 ylim(ax, d(3:4));
                 
@@ -18,8 +18,14 @@ classdef PlotFire < handle
                 title(ax, sprintf('t = %.2f', 0));
                 drawnow limitrate;
                 
+            elseif isa(inp, 'cell')
+                xFront = inp{1}; yFront = inp{2};
+                set(ax.Children, 'XData', [xFront; xFront(1)], ...
+                    'YData', [yFront; yFront(1)]);
+                title(ax, sprintf('t = %.2f', inp{3}));
 
             elseif isa(inp, 'Fire')
+                d = [inp.environment.X inp.environment.Y];
                 for iF = 1:numel(Fire)
                     pause(iFire.dt)
                     iFire = inp(iF);

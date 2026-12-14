@@ -1,4 +1,4 @@
-classdef Fire < handle
+classdef (Abstract) Fire < handle
     properties (Dependent) % dependent on the environment
         dx
         dt
@@ -9,19 +9,23 @@ classdef Fire < handle
     end
     properties
         type             enumFireType
+        spatialScheme    enumSpatialScheme
         environment      Environment
         initialCondition InitialCondition
     end
     properties
         xFront = [];
         yFront = [];
-        normalVector = [];
         time = 0;
 
         UI
     end
     properties (Dependent)
         front
+    end
+    methods (Abstract)
+        reset(this)        % set type + whatever state the scheme marches
+        changeFront(this)  % advance the front by one dt
     end
     methods
         function this = Fire(environment, initialCondition)
@@ -35,13 +39,8 @@ classdef Fire < handle
             this.environment      = environment;
             this.initialCondition = initialCondition;
             this.initialCondition.setEnvironment(environment);
+            this.spatialScheme    = this.initialCondition.spatialScheme;
             this.reset();
-        end
-
-        function reset(this)
-            [this.xFront, this.yFront] = this.initialCondition.getMarkerFront();
-            this.normalVector = [];
-            this.time = 0;
         end
 
         function dx = get.dx(this)
@@ -67,37 +66,8 @@ classdef Fire < handle
            frontLine = [this.xFront this.yFront];
         end
 
-        function changeFront(this, dt)
-           if nargin < 2 
-               dt = this.dt; 
-           end
-           fFront = this.front;
-           this.setNormalVector();
-
-           % Wind Movement = (wind dot normal ) * normal
-           windMovX = this.xWind .* this.normalVector(:,1);
-           windMovY = this.yWind .* this.normalVector(:,2);
-
-           windMovement = (windMovX + windMovY) .* this.normalVector;
-           fuelMovement =  this.fuelStrength .* this.normalVector;
-
-           frontMovement = windMovement + fuelMovement;
-
-           frontMovement(sum(frontMovement .* this.normalVector, 2) < 0, :) = 0;
-           fFront = fFront + dt * frontMovement;
-
-           [this.xFront, this.yFront] = deal(fFront(:,1),fFront(:,2));
-           this.time = this.time + dt;
-        end
-
-        function normal = setNormalVector(this)
-            % Is there some clever recusrisive way to go through rest of
-            % taylor expansion ?
-            deriv_XbyS = circshift(this.xFront, -1) - circshift(this.xFront, 1);
-            deriv_YbyS = circshift(this.yFront, -1) - circshift(this.yFront, 1);
-
-            scale = 1 ./ (deriv_XbyS.^2 +deriv_YbyS.^2).^(1/2);
-            this.normalVector = scale .* [deriv_YbyS, -deriv_XbyS]; normal = this.normalVector;
+        function [cfl, msg] = getCFLCondition(this)
+            
         end
     end
     methods (Static)
@@ -109,19 +79,14 @@ classdef Fire < handle
                 case enumFireType.levelSet
                     fire = LevelSetFire(ic.environment, ic);
                 case enumFireType.marker
-                    fire = MarkerFire(ic.environemnt, ic);
+                    fire = MarkerFire(ic.environment, ic);
                 otherwise
                     error('Unknown Fire type')
             end
         end
 
-        function fire = simulate(numSteps, fire)
-            if nargin < 1
-                numSteps = 200; 
-            end
-            if nargin < 2
-                fire = Fire(); 
-            end
+        function fire = animate(numSteps, fire)
+            % march any concrete Fire, drawing as it goes
             Fire.showFront(fire, 'on');
             pause(0.05)
             for iT = 0:numSteps
@@ -130,23 +95,7 @@ classdef Fire < handle
                 pause(0.01)
             end
         end
-        function demonstrateInstability()
-            % Marker spacing on the spark is r0 * ds, NOT ds: radius and
-            % parametric step are not interchangeable (as I originally
-            % assumed by using one parameter for both).
-            ic = InitialCondition(r0 = 1e-6, nMarkers = 1e6);
-            ds = 2*pi / ic.nMarkers;
 
-            disp('distance = angle * radius')
-            disp(['distance = ds * r0 = ' num2str(ds) ' * ' num2str(ic.r0)])
-            disp(['distance = ' num2str(ds * ic.r0) '   (eps = ' num2str(eps) ')'])
-
-            % The normals survive even this spacing: on an exact circle the
-            % sin(ds) factor cancels in the normalisation, so the central
-            % difference returns the radial direction for any ds. What this
-            % scheme actually lacks is marker redistribution - spacing only
-            % bites once markers drift together off a circle.
-        end
         function showFront(fire, visible)
             if isempty(fire.UI)
                 d = [fire.environment.X fire.environment.Y];
