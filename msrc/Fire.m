@@ -10,9 +10,9 @@ classdef (Abstract) Fire < handle
     properties
         type             enumFireType
         spatialScheme    enumSpatialScheme
-        spreadModel  enumSpreadModel
         environment      Environment
         initialCondition InitialCondition
+        spreadModel=enumSpreadModel.entropyCondition
     end
     properties
         xFront = [];

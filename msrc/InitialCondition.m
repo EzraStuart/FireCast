@@ -51,7 +51,7 @@ classdef InitialCondition < handle
                     mesh = this.environment.mesh;
                     xMesh = mesh(:,:,1); yMesh = mesh(:,:,2);
                     
-                    fireSurface = xMesh.^2 + yMesh.^2 - this.r0^2;
+                    fireSurface = hypot(xMesh, yMesh) - this.r0;
                 otherwise
                     error('InitialCondition:notImplemented', ...
                         'level set not implemented for %s.', string(this.shape));
