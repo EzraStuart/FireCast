@@ -1,7 +1,5 @@
 # FireCast
 
-A wildfire spread simulator I'm building in my spare time. The fire front burns outwards through fuel and gets pushed along by the wind. For now it's all in MATLAB, using a level-set method to track the front.
-
 ## MatlabFireProject
 
 ### Usage
