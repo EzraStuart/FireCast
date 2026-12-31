@@ -23,6 +23,8 @@ There's also a central-difference option (`enumSpatialScheme.centralDifferences`
 ### Verification
 `ConvergenceTest.runCircleTest` checks against a case with an exact answer: a circle with no wind. A spark of radius 0.5 with $F = 1$ should be a circle of radius 1.5 at $t = 1$, so $\varphi = |\mathbf{x}| - 1.5$. The test halves `dx` from 0.05 down to 0.00625 (with `dt = 0.45 dx`). It measures the mean and max error within 0.15 of the front, and prints the observed order between grids.
 
+![[images/Pasted image 20261231164746.png|349]]![[images/Pasted image 20261231164802.png]]
+
 ### In progress
 - Simplified Fendell–Wolff wind model (as described by Fendell et al 2007)
 
